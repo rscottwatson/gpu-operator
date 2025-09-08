@@ -134,6 +134,10 @@ func (r *UpgradeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// app component label is added for all new driver daemonsets deployed by NVIDIADriver controller
 		driverLabelKey = AppComponentLabelKey
 		driverLabelValue = AppComponentLabelValue
+	} else if clusterPolicy.Spec.Driver.UsePrecompiledDrivers() {
+		// we need a way to identify the pods that are using precompiled drivers
+		driverLabelKey = precompiledIdentificationLabelKey
+		driverLabelValue = precompiledIdentificationLabelValue
 	} else if clusterPolicyCtrl.openshift != "" && clusterPolicyCtrl.ocpDriverToolkit.enabled {
 		// For OCP, when DTK is enabled app=nvidia-driver-daemonset label is not constant and changes
 		// based on rhcos version. Hence use DTK label instead

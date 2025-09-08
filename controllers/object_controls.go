@@ -2902,6 +2902,10 @@ func transformPrecompiledDriverDaemonset(obj *appsv1.DaemonSet, n ClusterPolicyC
 	// prepare the DaemonSet to be kernel-version specific
 	obj.Name += "-" + sanitizedVersion + "-" + n.kernelVersionMap[n.currentKernelVersion]
 
+	// change the app label to point to the exact daemonset name
+	obj.Spec.Selector.MatchLabels["app"] = obj.ObjectMeta.Name
+	obj.Spec.Template.ObjectMeta.Labels["app"] = obj.ObjectMeta.Name
+
 	// add unique labels for each kernel-version specific Daemonset
 	obj.Labels[precompiledIdentificationLabelKey] = precompiledIdentificationLabelValue
 	obj.Spec.Template.Labels[precompiledIdentificationLabelKey] = precompiledIdentificationLabelValue
@@ -3044,7 +3048,13 @@ func transformOpenShiftDriverToolkitContainer(obj *appsv1.DaemonSet, config *gpu
 // resolveDriverTag resolves image tag based on the OS of the worker node
 func resolveDriverTag(n ClusterPolicyController, driverSpec interface{}) (string, error) {
 	// obtain os version
-	kvers, osTag, _ := kernelFullVersion(n)
+	// kernelFullVersion will select the first GPU node is knows about and not
+	//  the one we are trying to calculate the image name for
+	//kvers, osTag, _ := kernelFullVersion(n)
+	// so we use the map to perform the lookup of the system_os_release value
+	kvers := n.currentKernelVersion
+	osTag := n.kernelVersionMap[kvers]
+
 	if kvers == "" {
 		return "", fmt.Errorf("ERROR: Could not find kernel full version: ('%s', '%s')", kvers, osTag)
 	}
